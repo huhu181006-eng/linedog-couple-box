@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <base href="/">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>线条小狗恋爱日记 v4.0 · 专属双端与每日图鉴版 🐶💕</title>
+  <meta name="theme-color" content="#ff6b93" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="小狗恋爱记" />
+  <link id="pwaManifestLink" rel="manifest" href="/manifest.webmanifest" />
+  <script>
+    (function () {
+      var m = window.location.pathname.match(/^\/(a|b)\/([a-z0-9_-]{3,40})\/?$/i);
+      if (m) {
+        var el = document.getElementById("pwaManifestLink");
+        if (el) el.href = "/api/manifest?role=" + m[1].toLowerCase() + "&room=" + encodeURIComponent(m[2].toLowerCase());
+      }
+    })();
+  </script>
+  <link rel="icon" type="image/png" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="toastMsg" class="toast-msg" role="status" aria-live="polite"></div>
+
+  <main class="app-shell">
+    <!-- 顶部身份切换与后端云记忆状态 -->
+    <header class="top-toolbar">
+      <button id="roleToggleBtn" class="role-pill" type="button" title="点击切换你的小狗身份">
+        <span id="roleEmoji">🤍</span>
+        <span>我是 <strong id="roleNameText">小白</strong></span>
+        <span class="role-swap-ico" style="font-size:11px;opacity:.7">⇄</span>
+      </button>
+
+      <div class="toolbar-right">
+        <button id="inboxModalBtn" class="icon-btn inbox-btn" type="button" title="未读互动信箱" aria-label="互动信箱">
+          <span>📬</span>
+          <span id="inboxUnreadBadge" class="unread-dot-badge">0</span>
+        </button>
+        <button id="soundToggleBtn" class="icon-btn" type="button" title="音效开关" aria-label="音效开关">🔊</button>
+        <button id="roomModalBtn" class="sync-pill" type="button" title="私密小窝锁、二维码与微信提醒">
+          <span id="syncDot" class="sync-dot local"></span>
+          <span id="syncStatusText">连接云记忆…</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 另一半发来的实时互动横幅 -->
+    <div id="signalBanner" class="signal-banner">
+      <img id="signalBannerImg" src="assets/dogs/snuggle.gif" alt="小狗互动" />
+      <div class="signal-banner-text" id="signalBannerText">小金毛给你发来了一个大大的抱抱 💕</div>
+      <button id="signalCloseBtn" class="sticker-btn" type="button" style="padding:4px 10px;font-size:12px">贴贴回应</button>
+    </div>
+
+    <!-- v2.0 紧凑活页双狗护照顶卡（常驻双人天数、图鉴收集数与 12 款不重样心情贴纸） -->
+    <section class="passport-card" aria-label="双狗恋爱护照">
+      <div class="binder-rings" aria-hidden="true">
+        <span class="binder-ring"></span>
+        <span class="binder-ring"></span>
+        <span class="binder-ring"></span>
+        <span class="binder-ring"></span>
+      </div>
+
+      <div class="passport-top">
+        <button id="coupleProfileBtn" class="couple-title-btn" type="button" title="点击修改昵称与恋爱起始日">
+          <span>🤍 <span id="dogAName">小白</span></span>
+          <span class="heart-beat">❤️</span>
+          <span><span id="dogBName">小金毛</span> 💛</span>
+          <span class="profile-edit-ico" style="font-size:12px;opacity:.7">✏️</span>
+        </button>
+
+        <div class="passport-badges">
+          <span class="mini-stat-pill">相恋 <strong id="loveDaysNum">1</strong> 天</span>
+          <span class="mini-stat-pill gold" id="dexTopCountPill">图鉴 0/90</span>
+          <span class="bone-coin-pill" id="boneCoinPill" title="签到、完成清单可攒爱心骨头，用于补签过去7天漏掉的小狗！">🦴 0</span>
+        </div>
+      </div>
+
+      <div class="mood-grid">
+        <button id="moodBoxA" class="mood-box dog-a" type="button">
+          <img id="moodImgA" class="mood-mini-gif" src="assets/dogs/wag-tail.gif" alt="小白心情" />
+          <div class="mood-meta">
+            <div class="mood-who"><span id="moodOwnerA">🤍 小白</span><span id="moodActionA">换状态</span></div>
+            <div id="moodLabelA" class="mood-tag">开心摇尾</div>
+            <div id="moodNoteA" class="mood-note">看到你就控制不住摇尾巴！</div>
+          </div>
+        </button>
+
+        <button id="moodBoxB" class="mood-box dog-b" type="button">
+          <img id="moodImgB" class="mood-mini-gif" src="assets/dogs/hug-hold.gif" alt="小金毛心情" />
+          <div class="mood-meta">
+            <div class="mood-who"><span id="moodOwnerB">💛 小金毛</span><span id="moodActionB">换状态</span></div>
+            <div id="moodLabelB" class="mood-tag">求紧紧抱</div>
+            <div id="moodNoteB" class="mood-note">电量告急，急需抱抱充电！</div>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============ Tab 1 (全新首页): 📅 每日签到拆限定小狗 & 90 全图鉴 ============ -->
+    <section id="view-checkin" class="tab-view active" aria-label="每日小狗签到与图鉴">
+      <div class="calendar-card">
+        <div class="calendar-tear-header">
+          <div>
+            <div id="calDateText" class="cal-date-big">2026.12.13</div>
+            <div id="calWeekdayText" class="cal-weekday">星期日 · 每日一签解锁新小狗</div>
+          </div>
+          <span id="streakBadge" class="cal-exclusive-tag">🔥 累计 0 天</span>
+        </div>
+
+        <div class="calendar-body">
+          <!-- 状态 A：今日尚未有人签到（神秘盲盒待拆） -->
+          <div id="checkinLockedBox" class="blindbox-stage">
+            <div id="mysteryPouchBtn" class="mystery-pouch" role="button" tabindex="0" aria-label="点击签到拆开今日线条小狗">
+              <div class="mystery-pouch-icon">🎁</div>
+              <div class="mystery-pouch-label">今日小狗待拆封</div>
+            </div>
+            <div style="font-size:15px;font-weight:900;margin-bottom:4px">今天会遇见哪只不重复的线条小狗？</div>
+            <div id="remainingDexHint" style="font-size:12px;color:#755e63;font-weight:700;margin-bottom:8px">
+              图鉴池还有 90 只未解锁小狗 · 每天展示 1 只绝不重样
+            </div>
+            <button id="doCheckinBtn" class="sticker-btn primary checkin-big-btn" type="button">
+              🐾 今日签到 · 拆开限定线条小狗！
+            </button>
+          </div>
+
+          <!-- 状态 B：今日专属小狗已揭晓 -->
+          <div id="checkinRevealedBox" style="display:none">
+            <div class="polaroid-showcase">
+              <div id="todaySerialRibbon" class="dex-serial-ribbon">#001 · 💗 心动特辑</div>
+              <img id="todayPuppyImg" class="today-puppy-img" src="assets/dogs/snuggle.gif" alt="今日解锁线条小狗" title="戳一戳今日小狗！" />
+              <div id="todayPuppyTitle" class="today-puppy-name">「依偎贴贴」</div>
+              <div id="todayPuppyQuote" class="today-puppy-quote">靠在你身边的时候，连风都是暖呼呼的 🌸</div>
+
+              <!-- 双人今日签到盖章进度 -->
+              <div class="partner-stamps-row">
+                <div id="stampBoxA" class="partner-stamp-box">🤍 小白 待签到</div>
+                <div id="stampBoxB" class="partner-stamp-box">💛 小金毛 待签到</div>
+              </div>
+
+              <!-- 若另一半已拆开但当前身份还未签，显示合体补签按钮 -->
+              <div id="partnerJoinSignWrap" style="margin-bottom:10px;display:none">
+                <button id="joinCheckinBtn" class="sticker-btn primary" type="button" style="width:100%;padding:10px;font-size:14.5px">
+                  🐾 我也来盖章 · 完成今日双狗合体签到！
+                </button>
+              </div>
+
+              <div class="quick-interact-row">
+                <button class="sticker-btn primary" type="button" data-signal="hug">💕 飞扑抱抱</button>
+                <button class="sticker-btn gold" type="button" data-signal="feed">🍖 投喂加餐</button>
+                <button class="sticker-btn" type="button" data-signal="coax">🥺 扯衣求哄</button>
+                <button id="saveDailyCardBtn" class="sticker-btn mint" type="button">📸 存日历卡</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 近 7 日签到小狗足迹条（支持用骨头补签漏签日） -->
+          <div id="weekStrip" class="week-strip"></div>
+          <div id="makeupHintBar" style="font-size:11px;color:#755e63;font-weight:700;margin-top:6px">
+            🦴 签到/打卡可攒爱心骨头 · 点上方虚线漏签日可花 3🦴 补拆一只不重复小狗
+          </div>
+        </div>
+      </div>
+
+      <!-- 新增实用模块：重要纪念日 & 倒数日提醒 -->
+      <div class="section-card">
+        <div class="section-head">
+          <h2 class="section-title">⏳ 我们的重要倒数日</h2>
+          <button id="newAnnivBtn" class="sticker-btn gold" type="button" style="padding:5px 11px;font-size:12px">＋ 加纪念日</button>
+        </div>
+        <div id="annivList" class="anniv-list"></div>
+      </div>
+
+      <!-- 90 张不重复线条小狗收集图鉴墙 -->
+      <div class="section-card">
+        <div class="section-head">
+          <h2 class="section-title">📚 线条小狗 90 全图鉴</h2>
+          <span id="dexProgressBadge" class="rank-count">0 / 90 已收集</span>
+        </div>
+
+        <div class="progress-track" style="margin-bottom:11px">
+          <div id="dexProgressFill" class="progress-fill"></div>
+        </div>
+
+        <div id="dexSeriesTabs" class="pill-tabs">
+          <button class="pill-tab active" type="button" data-dseries="all">全部 90 只</button>
+          <button class="pill-tab" type="button" data-dseries="unlocked">✨ 已点亮</button>
+          <button class="pill-tab" type="button" data-dseries="心动特辑">💗 心动特辑</button>
+          <button class="pill-tab" type="button" data-dseries="烟火日常">🍰 烟火日常</button>
+          <button class="pill-tab" type="button" data-dseries="快乐撒欢">🎉 快乐撒欢</button>
+          <button class="pill-tab" type="button" data-dseries="撒娇贴贴">🥺 撒娇贴贴</button>
+        </div>
+
+        <div id="puppyDexGrid" class="dex-grid"></div>
+      </div>
+    </section>
+
+    <!-- ============ Tab 2: 全自定义扭蛋机 ============ -->
+    <section id="view-gacha" class="tab-view" aria-label="小狗自定义扭蛋机">
+      <div class="section-card">
+        <div class="section-head">
+          <h2 class="section-title">🎰 自定义扭蛋决策机</h2>
+          <button id="newPoolModalBtn" class="sticker-btn gold" type="button">＋ 新建主题池</button>
+        </div>
+
+        <div id="gachaPoolTabs" class="pill-tabs"></div>
+
+        <div class="gacha-machine-wrap">
+          <div id="gachaMachine" class="gacha-machine">
+            <div class="gacha-top-cap"></div>
+            <div id="gachaDome" class="gacha-dome">
+              <div class="dome-shine"></div>
+              <div class="capsule-ball" style="left:14px;bottom:10px;background:#ff85a2">🐾</div>
+              <div class="capsule-ball" style="left:52px;bottom:8px;background:#ffc45c">🦴</div>
+              <div class="capsule-ball" style="left:94px;bottom:11px;background:#83e3b3">💗</div>
+              <div class="capsule-ball" style="left:134px;bottom:9px;background:#8ad0ff">✨</div>
+              <div class="capsule-ball" style="left:30px;bottom:45px;background:#ffd6a5">🐶</div>
+              <div class="capsule-ball" style="left:74px;bottom:47px;background:#cdb4db">🍓</div>
+              <div class="capsule-ball" style="left:116px;bottom:44px;background:#ffadad">🎀</div>
+            </div>
+            <div class="gacha-body">
+              <button id="gachaKnobBtn" class="gacha-knob" type="button" aria-label="转动扭蛋旋钮"></button>
+              <div class="gacha-chute">
+                <div id="droppedCapsule" class="dropped-capsule">🐾</div>
+              </div>
+            </div>
+          </div>
+
+          <button id="gachaPullBtn" class="sticker-btn primary gacha-pull-btn" type="button">
+            🎲 扭一扭 · 摇出我们的决定！
+          </button>
+        </div>
+
+        <div id="gachaResultBox" class="gacha-result-box">
+          <img id="gachaResultDog" src="assets/dogs/celebrate.gif" alt="庆祝小狗" />
+          <div style="font-size:12.5px;font-weight:800;color:#755e63" id="gachaResultSub">小狗摇出结果：</div>
+          <div id="gachaPickTitle" class="gacha-pick-title">沸腾红油火锅 🍲</div>
+          <div style="display:flex;justify-content:center;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <button id="gachaAgainBtn" class="sticker-btn" type="button">🔄 重摇一次</button>
+            <button id="gachaAnnounceBtn" class="sticker-btn gold" type="button">📌 拍板定这个（存入记忆本）</button>
+          </div>
+        </div>
+
+        <!-- 页面内直接可见的自定义签条工作台 -->
+        <div class="inline-pool-box">
+          <div class="inline-pool-head">
+            <div class="inline-pool-title">
+              <span>🎯 摇出来的东西自己定</span>
+              <span id="activePoolCountTag" style="font-size:12px;color:#e84b76"></span>
+            </div>
+            <div style="display:flex;gap:6px">
+              <button id="batchEditPoolBtn" class="sticker-btn" type="button" style="padding:4px 10px;font-size:12px">📋 批量改写</button>
+              <button id="clearPoolBtn" class="sticker-btn" type="button" style="padding:4px 10px;font-size:12px">🗑️ 清空自填</button>
+            </div>
+          </div>
+
+          <form id="inlineAddGachaForm" class="quick-add-row">
+            <input id="inlineGachaInput" class="sticker-input" type="text" maxlength="28" placeholder="输入你想摇出来的东西，如：去吃海底捞…" />
+            <select id="inlineGachaWeight" class="weight-select" title="设置抽中概率权重">
+              <option value="1">1x 普通</option>
+              <option value="2">2x 偏爱</option>
+              <option value="3">🌟3x 超想中</option>
+            </select>
+            <button class="sticker-btn primary" type="submit">＋ 塞进去</button>
+          </form>
+
+          <div id="inlinePoolChips" class="custom-chips-wrap"></div>
+
+          <div class="pool-manage-bar">
+            <span>💡 点文字可临时暂停 · 点 <strong style="color:#e84b76">1x/3x</strong> 调抽中概率</span>
+            <div style="display:flex;gap:8px">
+              <button id="deleteCustomPoolBtn" type="button" style="border:none;background:none;color:#e5476d;font-weight:800;cursor:pointer;display:none">删除此主题</button>
+              <button id="resetPoolBtn" type="button" style="border:none;background:none;color:#755e63;font-weight:800;cursor:pointer;text-decoration:underline">↺ 恢复初始签</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="lastGachaBar" class="last-gacha-bar">
+          🐾 自己塞入想摇的选项，后端会自动记住你们的专属扭蛋池！
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Tab 3: 独立插画刮刮兑换券 ============ -->
+    <section id="view-coupons" class="tab-view" aria-label="刮刮乐恋爱兑换券">
+      <div class="section-card">
+        <div class="section-head">
+          <h2 class="section-title">🎟️ 恋爱刮刮兑换券</h2>
+          <button id="newCouponBtn" class="sticker-btn primary" type="button">＋ 写张新券</button>
+        </div>
+
+        <div id="couponFilterTabs" class="pill-tabs">
+          <button class="pill-tab active" type="button" data-cfilter="all">全部券包</button>
+          <button class="pill-tab" type="button" data-cfilter="pending">⏳ 待同意</button>
+          <button class="pill-tab" type="button" data-cfilter="unused">✨ 待刮/待用</button>
+          <button class="pill-tab" type="button" data-cfilter="used">🐾 已盖章核销</button>
+        </div>
+
+        <div id="couponList" class="coupon-list"></div>
+      </div>
+    </section>
+
+    <!-- ============ Tab 4: 恋爱 50 件小事手账 ============ -->
+    <section id="view-checklist" class="tab-view" aria-label="恋爱50件小事手账">
+      <div class="section-card">
+        <div class="section-head">
+          <h2 class="section-title">✅ 恋爱小事清单</h2>
+          <div style="display:flex;gap:6px">
+            <button id="newTaskBtn" class="sticker-btn" type="button">＋ 加愿望</button>
+            <button id="exportPosterBtn" class="sticker-btn gold" type="button">🪪 成就卡</button>
+          </div>
+        </div>
+
+        <div class="progress-banner">
+          <div class="rank-row">
+            <div id="loveRankTitle" class="rank-title">🐾 初遇摇尾小奶狗</div>
+            <div id="checklistCountBadge" class="rank-count">0 / 50</div>
+          </div>
+          <div class="progress-track">
+            <div id="checklistProgressFill" class="progress-fill"></div>
+          </div>
+          <div id="loveRankHint" class="rank-hint">勾选你们一起完成过的甜蜜小事吧～</div>
+        </div>
+
+        <div id="checklistCatTabs" class="pill-tabs"></div>
+        <div id="checklistContainer" class="checklist-items"></div>
+      </div>
+    </section>
+
+    <!-- ============ Tab 5: 后端持久恋爱记忆本 ============ -->
+    <section id="view-memory" class="tab-view" aria-label="后端恋爱记忆本">
+      <div class="section-card">
+        <div class="section-head">
+          <h2 class="section-title">📖 小狗云端记忆本</h2>
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            <button id="manualSyncBtn" class="sticker-btn mint" type="button" style="padding:5px 9px;font-size:11.5px">🔄 同步</button>
+            <a id="exportBackupLink" class="sticker-btn" href="/api/room?room=sweet-puppies&download=1" style="padding:5px 9px;font-size:11.5px;text-decoration:none">⬇️ 备份</a>
+            <button id="importBackupBtn" class="sticker-btn gold" type="button" style="padding:5px 9px;font-size:11.5px">⬆️ 恢复</button>
+            <input id="importBackupInput" type="file" accept="application/json,.json" hidden />
+          </div>
+        </div>
+
+        <div class="memory-status-strip">
+          <span id="backendMemorySummary">☁️ 后端已持久记忆 0 条恋爱足迹</span>
+          <span id="lastSavedTimeText" style="color:#166534;font-size:11px">实时自动保存</span>
+        </div>
+
+        <form id="memoryNoteForm" class="memory-compose-box">
+          <div style="font-size:12.5px;font-weight:900;margin-bottom:6px">💌 挑张小狗贴纸，记下悄悄话、贴张真实合照或录段语音：</div>
+          <div id="memoryDogPicker" class="memory-sticker-row"></div>
+          <div style="display:flex;gap:7px">
+            <input id="inputMemoryNote" class="sticker-input" type="text" maxlength="120" placeholder="写下今天开心的小事、约定或想对 TA 说的话…" />
+            <button id="submitMemoryBtn" class="sticker-btn primary" type="submit">📌 存入</button>
+          </div>
+          <div class="media-attach-bar">
+            <input id="memoryPhotoInput" type="file" accept="image/*" hidden />
+            <button id="pickMemoryPhotoBtn" class="sticker-btn" type="button" style="padding:5px 11px;font-size:12px">📷 贴合照拍立得</button>
+            <button id="recordVoiceBtn" class="sticker-btn gold" type="button" style="padding:5px 11px;font-size:12px">🎤 录15秒语音</button>
+            <span id="mediaUploadStatus" style="font-size:11px;color:#755e63;font-weight:700"></span>
+          </div>
+          <div id="composeMediaPreview" class="compose-media-preview"></div>
+        </form>
+        <input id="checklistPhotoInput" type="file" accept="image/*" hidden />
+
+        <div id="memoryFilterTabs" class="pill-tabs">
+          <button class="pill-tab active" type="button" data-mfilter="all">全部记忆</button>
+          <button class="pill-tab" type="button" data-mfilter="media">📸 合照/语音</button>
+          <button class="pill-tab" type="button" data-mfilter="checkin">📅 签到图鉴</button>
+          <button class="pill-tab" type="button" data-mfilter="note">💌 悄悄话</button>
+          <button class="pill-tab" type="button" data-mfilter="gacha">🎰 扭蛋决定</button>
+          <button class="pill-tab" type="button" data-mfilter="coupon">🎟️ 用券记录</button>
+          <button class="pill-tab" type="button" data-mfilter="checklist">✅ 打卡足迹</button>
+        </div>
+
+        <div id="memoryTimeline" class="memory-timeline"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 底部五栏悬浮手账贴纸坞（Cloudflare 零角标，清爽无遮挡） -->
+  <nav class="bottom-nav" aria-label="主功能切换">
+    <button class="nav-tab active" type="button" data-tab="checkin"><span class="nav-ico">📅</span><span>每日签到</span></button>
+    <button class="nav-tab" type="button" data-tab="gacha"><span class="nav-ico">🎰</span><span>扭蛋机</span></button>
+    <button class="nav-tab" type="button" data-tab="coupons"><span class="nav-ico">🎟️</span><span>兑换券</span></button>
+    <button class="nav-tab" type="button" data-tab="checklist"><span class="nav-ico">✅</span><span>小事清单</span></button>
+    <button class="nav-tab" type="button" data-tab="memory"><span class="nav-ico">📖</span><span>记忆本</span></button>
+  </nav>
+
+  <!-- Modal 0: 已解锁小狗图鉴大图详情卡 -->
+  <div id="dexDetailModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card" style="text-align:center">
+      <div class="modal-head">
+        <h2 id="dexModalSerial">#001 · 心动特辑</h2>
+        <button class="icon-btn" type="button" data-close-modal="dexDetailModal">✕</button>
+      </div>
+      <img id="dexModalImg" src="assets/dogs/snuggle.gif" alt="图鉴小狗" style="width:180px;height:180px;object-fit:contain;margin:4px auto 8px;display:block" />
+      <h3 id="dexModalTitle" style="font-size:21px;font-weight:900;margin-bottom:6px">「依偎贴贴」</h3>
+      <p id="dexModalQuote" class="today-puppy-quote"></p>
+      <div id="dexModalDateInfo" style="font-size:12px;color:#755e63;font-weight:800;margin-bottom:12px"></div>
+      <button id="dexModalExportBtn" class="sticker-btn primary" type="button" style="width:100%;padding:10px">📸 生成这只小狗的纪念日历卡 PNG</button>
+    </div>
+  </div>
+
+  <!-- Modal 1: 双狗档案与纪念日设置 -->
+  <div id="profileModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>🐶 双狗恋爱档案</h2>
+        <button class="icon-btn" type="button" data-close-modal="profileModal">✕</button>
+      </div>
+      <form id="profileForm">
+        <div class="field-group">
+          <label for="inputDogA">🤍 小白狗（马尔济斯）代表谁：</label>
+          <input id="inputDogA" class="sticker-input" type="text" maxlength="14" required />
+        </div>
+        <div class="field-group">
+          <label for="inputDogB">💛 小金毛代表谁：</label>
+          <input id="inputDogB" class="sticker-input" type="text" maxlength="14" required />
+        </div>
+        <div class="field-group">
+          <label for="inputStartDate">📅 在一起的起始纪念日：</label>
+          <input id="inputStartDate" class="sticker-input" type="date" required />
+        </div>
+        <button class="sticker-btn primary" type="submit" style="width:100%;padding:11px">💾 保存到后端记忆库</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: 12 款不重复今日小狗心情切换 -->
+  <div id="moodModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="moodModalTitle">🐾 换上今日小狗状态</h2>
+        <button class="icon-btn" type="button" data-close-modal="moodModal">✕</button>
+      </div>
+      <div id="moodPickerGrid" class="mood-picker-grid"></div>
+      <div class="field-group">
+        <label for="inputMoodNote">💬 留一句今日状态悄悄话：</label>
+        <input id="inputMoodNote" class="sticker-input" type="text" maxlength="32" placeholder="例如：下班快点来抱抱我～" />
+      </div>
+      <button id="saveMoodBtn" class="sticker-btn primary" type="button" style="width:100%;padding:11px">✨ 贴上状态牌并记入后端</button>
+    </div>
+  </div>
+
+  <!-- Modal 3: 亲手写一张专属小狗插画兑换券 -->
+  <div id="couponModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>🎟️ 给 TA 写张小狗兑换券</h2>
+        <button class="icon-btn" type="button" data-close-modal="couponModal">✕</button>
+      </div>
+      <form id="couponForm">
+        <div class="field-group">
+          <label>选一只专属小狗插画：</label>
+          <div id="couponDogChoices" class="dog-choice-grid"></div>
+        </div>
+        <div class="field-group">
+          <label for="inputCouponTitle">兑换券名称：</label>
+          <input id="inputCouponTitle" class="sticker-input" type="text" maxlength="22" placeholder="如：周末赖床不起早餐券" required />
+        </div>
+        <div class="field-group">
+          <label for="inputCouponDesc">甜蜜兑现说明：</label>
+          <textarea id="inputCouponDesc" class="sticker-input" rows="2" maxlength="80" placeholder="写下使用规则或宠溺承诺～" required></textarea>
+        </div>
+        <div class="field-group">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input id="inputCouponScratch" type="checkbox" checked style="width:18px;height:18px" />
+            <span>✨ 封上银色刮刮乐涂层（让 TA 亲手刮开惊喜！）</span>
+          </label>
+        </div>
+        <button class="sticker-btn primary" type="submit" style="width:100%;padding:11px">💌 塞进券包并保存</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 4A: 批量多行编辑扭蛋池 -->
+  <div id="batchPoolModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="batchPoolModalTitle">📋 批量自定义扭蛋选项</h2>
+        <button class="icon-btn" type="button" data-close-modal="batchPoolModal">✕</button>
+      </div>
+      <div class="field-group">
+        <label for="inputPoolRename">扭蛋主题名称：</label>
+        <input id="inputPoolRename" class="sticker-input" type="text" maxlength="18" />
+      </div>
+      <div class="field-group">
+        <label for="textareaBatchPool">每行写一个你想摇出来的东西（末尾加 *3 可设 3 倍概率）：</label>
+        <textarea id="textareaBatchPool" class="sticker-input" rows="8" placeholder="例如：&#10;潮汕牛肉火锅 *3&#10;楼下螺蛳粉&#10;自己煮泡面加蛋"></textarea>
+      </div>
+      <button id="saveBatchPoolBtn" class="sticker-btn primary" type="button" style="width:100%;padding:11px">💾 一键保存进扭蛋机</button>
+    </div>
+  </div>
+
+  <!-- Modal 4B: 新建自定义扭蛋主题池 -->
+  <div id="newPoolModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>🎰 新建专属扭蛋主题</h2>
+        <button class="icon-btn" type="button" data-close-modal="newPoolModal">✕</button>
+      </div>
+      <form id="newPoolForm">
+        <div class="field-group">
+          <label>选一个主题图标：</label>
+          <div id="poolIconChoices" class="emoji-Choices"></div>
+        </div>
+        <div class="field-group">
+          <label for="inputNewPoolName">主题名称：</label>
+          <input id="inputNewPoolName" class="sticker-input" type="text" maxlength="16" placeholder="如：喝哪家奶茶 / 纪念日礼物 / 今晚看啥" required />
+        </div>
+        <div class="field-group">
+          <label for="inputNewPoolLines">你想在里面摇出什么？（每行写一个）：</label>
+          <textarea id="inputNewPoolLines" class="sticker-input" rows="5" placeholder="霸王茶姬伯牙绝弦&#10;喜茶多肉葡萄&#10;一点点冰淇淋红茶" required></textarea>
+        </div>
+        <button class="sticker-btn primary" type="submit" style="width:100%;padding:11px">✨ 创建并开始摇扭蛋</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 5: 添加自定义恋爱愿望 -->
+  <div id="taskModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>✨ 添加我们的专属小愿望</h2>
+        <button class="icon-btn" type="button" data-close-modal="taskModal">✕</button>
+      </div>
+      <form id="taskForm">
+        <div class="field-group">
+          <label for="inputTaskText">想和 TA 一起完成什么小事？</label>
+          <input id="inputTaskText" class="sticker-input" type="text" maxlength="42" placeholder="如：一起去北海道看一次大雪 ❄️" required />
+        </div>
+        <button class="sticker-btn primary" type="submit" style="width:100%;padding:11px">📌 写进恋爱手账</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 5B: 添加重要纪念日/倒数日 -->
+  <div id="annivModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>⏳ 添加重要纪念日 / 倒数日</h2>
+        <button class="icon-btn" type="button" data-close-modal="annivModal">✕</button>
+      </div>
+      <form id="annivForm">
+        <div class="field-group">
+          <label for="inputAnnivTitle">纪念日名称：</label>
+          <input id="inputAnnivTitle" class="sticker-input" type="text" maxlength="20" placeholder="如：小金毛生日 / 下次见面日 / 一周年" required />
+        </div>
+        <div class="field-group">
+          <label for="inputAnnivDate">目标日期：</label>
+          <input id="inputAnnivDate" class="sticker-input" type="date" required />
+        </div>
+        <div class="field-group">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input id="inputAnnivYearly" type="checkbox" checked style="width:18px;height:18px" />
+            <span>🔁 每年重复提醒（如生日、恋爱周年）</span>
+          </label>
+        </div>
+        <button class="sticker-btn primary" type="submit" style="width:100%;padding:11px">💾 保存倒数日</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 6: 私密小窝、密码锁、二维码邀请卡、微信/Bark提醒 & 桌面App -->
+  <div id="roomModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>🏠 私密小窝 & 提醒设置</h2>
+        <button class="icon-btn" type="button" data-close-modal="roomModal">✕</button>
+      </div>
+
+      <!-- 1. 专属暗号与扫码邀请 -->
+      <div class="sub-settings-panel">
+        <h3><span>🔑 双人专属小窝暗号</span><span id="pinLockStatusBadge" style="font-size:11.5px;color:#166534">⚪ 未上锁</span></h3>
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+          <input id="inputRoomCode" class="sticker-input" type="text" maxlength="36" placeholder="如：puppy-520" />
+          <button id="randomRoomBtn" class="sticker-btn" type="button" style="padding:6px 10px">🎲 随机</button>
+          <button id="connectRoomBtn" class="sticker-btn primary" type="button" style="padding:6px 12px">切换</button>
+        </div>
+
+        <div class="qr-preview-wrap">
+          <canvas id="roomQrCanvas" width="156" height="156"></canvas>
+          <div id="roomShareUrlBox" style="font-size:11px;color:#755e63;margin-top:6px;word-break:break-all;text-align:center;font-weight:700"></div>
+        </div>
+
+        <div style="display:flex;gap:7px">
+          <button id="copyRoomLinkBtn" class="sticker-btn gold" type="button" style="flex:1;padding:8px">🔗 复制链接</button>
+          <button id="exportInvitePosterBtn" class="sticker-btn primary" type="button" style="flex:1;padding:8px">🪪 生成扫码邀请卡</button>
+        </div>
+      </div>
+
+      <!-- 2. 甜蜜密码锁（防误入/防串窝） -->
+      <div class="sub-settings-panel">
+        <h3><span>🔒 小窝甜蜜密码锁</span><span style="font-size:11px;color:#755e63">服务端哈希加密</span></h3>
+        <div style="display:flex;gap:6px">
+          <input id="inputRoomPinSet" class="sticker-input" type="password" maxlength="16" placeholder="设 2~16 位口令（如纪念日 0520）" />
+          <button id="saveRoomPinBtn" class="sticker-btn primary" type="button" style="padding:6px 12px">设锁</button>
+          <button id="clearRoomPinBtn" class="sticker-btn" type="button" style="padding:6px 10px">撤锁</button>
+        </div>
+      </div>
+
+      <!-- 3. 微信 PushPlus / iOS Bark 离线提醒 -->
+      <div class="sub-settings-panel">
+        <h3><span id="notifyPanelTitle">🔔 我的离线微信/手机提醒</span><span id="notifyStatusTag" style="font-size:11px;color:#755e63">未配置</span></h3>
+        <p style="font-size:11px;color:#755e63;margin-bottom:6px;font-weight:700">
+          配置后，即使没打开网页，TA 给你发抱抱、求哄、盖章用券或贴合照时，你的微信或手机也能秒收提醒！
+        </p>
+        <div style="display:flex;gap:6px;margin-bottom:6px">
+          <select id="selectNotifyProvider" class="weight-select" style="flex-shrink:0">
+            <option value="none">关闭提醒</option>
+            <option value="pushplus">微信 (PushPlus)</option>
+            <option value="bark">iPhone (Bark)</option>
+          </select>
+          <input id="inputNotifyToken" class="sticker-input" type="password" maxlength="160" placeholder="填入 PushPlus Token 或 Bark Key" />
+        </div>
+        <div style="display:flex;gap:6px">
+          <button id="saveNotifyBtn" class="sticker-btn mint" type="button" style="flex:1;padding:7px">💾 保存我的提醒</button>
+          <button id="testNotifyPartnerBtn" class="sticker-btn" type="button" style="padding:7px 11px">🔔 测试推给TA</button>
+        </div>
+      </div>
+
+      <!-- 4. PWA 手机桌面全屏 App -->
+      <div class="sub-settings-panel" style="margin-bottom:0">
+        <h3><span>📲 放到手机主屏幕（全屏 App 体验）</span></h3>
+        <p id="pwaInstallHint" style="font-size:11.5px;color:#755e63;font-weight:700">
+          🍎 iPhone Safari 点底部「分享 ⬆️ → 添加到主屏幕」；🤖 安卓/电脑可点下方按钮一键安装小狗桌面图标。
+        </p>
+        <button id="installPwaBtn" class="sticker-btn gold" type="button" style="width:100%;margin-top:6px;display:none">📲 一键安装小狗日记到桌面</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 8: 首次进入认领专属私密小窝欢迎引导卡 -->
+  <div id="welcomeModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div style="text-align:center;margin-bottom:10px">
+        <img src="assets/dogs/snuggle.gif" alt="欢迎小狗" style="width:96px;height:96px;object-fit:contain" />
+        <h2 style="font-size:19px;font-weight:900">🐾 认领你们的专属恋爱小窝</h2>
+        <p style="font-size:12.5px;color:#755e63;font-weight:700;margin-top:3px">
+          起一个只属于你们俩的小窝暗号（再加一把甜蜜口令锁），避免和别人串窝，两台手机实时同步！
+        </p>
+      </div>
+      <form id="welcomeClaimForm">
+        <div class="field-group">
+          <label>先选一下你是哪只小狗：</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <button id="welcomeRoleA" class="sticker-btn primary" type="button">🤍 我是小白</button>
+            <button id="welcomeRoleB" class="sticker-btn" type="button">💛 我是小金毛</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="welcomeRoomInput">🔑 专属小窝暗号（英文/数字/短横线）：</label>
+          <div style="display:flex;gap:6px">
+            <input id="welcomeRoomInput" class="sticker-input" type="text" maxlength="36" placeholder="如：xiaobai-520" required />
+            <button id="welcomeRandBtn" class="sticker-btn gold" type="button">🎲 随机</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="welcomePinInput">🔒 甜蜜密码锁（选填，如纪念日 0520）：</label>
+          <input id="welcomePinInput" class="sticker-input" type="password" maxlength="16" placeholder="留空则不上锁；若进已有小窝请填口令" />
+        </div>
+        <button class="sticker-btn primary" type="submit" style="width:100%;padding:11px;font-size:14.5px">✨ 开启我们的专属小窝</button>
+        <button id="welcomeSkipDemoBtn" type="button" style="width:100%;margin-top:8px;border:none;background:none;color:#755e63;font-size:12px;font-weight:800;cursor:pointer;text-decoration:underline">
+          先在公共体验小窝逛逛 →
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 9: 已上锁小窝口令解锁弹窗 -->
+  <div id="unlockModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card" style="text-align:center">
+      <img src="assets/dogs/peek.gif" alt="门锁小狗" style="width:90px;height:90px;object-fit:contain" />
+      <h2 style="font-size:18px;font-weight:900;margin-bottom:4px">🔒 这个小窝上锁啦</h2>
+      <p id="unlockRoomDesc" style="font-size:12.5px;color:#755e63;font-weight:700;margin-bottom:12px">
+        请输入你们约定的甜蜜口令进入小窝
+      </p>
+      <form id="unlockPinForm">
+        <div class="field-group">
+          <input id="inputUnlockPin" class="sticker-input" type="password" maxlength="16" placeholder="输入甜蜜口令…" required style="text-align:center;font-size:16px" />
+        </div>
+        <div style="display:flex;gap:8px">
+          <button id="unlockSwitchRoomBtn" class="sticker-btn" type="button" style="flex:1;padding:10px">换个小窝</button>
+          <button class="sticker-btn primary" type="submit" style="flex:1;padding:10px">🔓 解锁进入</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 10: 📬 未读互动信箱队列弹窗 -->
+  <div id="inboxModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>📬 小狗互动信箱</h2>
+        <button class="icon-btn" type="button" data-close-modal="inboxModal">✕</button>
+      </div>
+      <div id="inboxList" class="inbox-list"></div>
+      <div style="display:flex;gap:8px">
+        <button id="markAllReadBtn" class="sticker-btn" type="button" style="flex:1;padding:9px">✓ 全部标为已读</button>
+        <button id="replyAllHugBtn" class="sticker-btn primary" type="button" style="flex:1;padding:9px">💕 一键回贴贴</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 7: 生成日历签 / 凭证小票 / 成就海报预览 -->
+  <div id="imagePreviewModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="previewModalTitle">📸 小狗手账纪念卡</h2>
+        <button class="icon-btn" type="button" data-close-modal="imagePreviewModal">✕</button>
+      </div>
+      <div class="preview-img-box">
+        <img id="generatedCardImg" alt="生成的手账卡片" />
+      </div>
+      <p style="font-size:12px;color:#755e63;text-align:center;margin:8px 0;font-weight:700">
+        📱 手机可长按图片保存发微信 · 💻 电脑点下方按钮一键下载
+      </p>
+      <a id="downloadCardLink" class="sticker-btn primary" download="线条小狗纪念卡.png" style="width:100%;padding:10px;text-decoration:none">
+        ⬇️ 保存高清图片
+      </a>
+    </div>
+  </div>
+
+  <!-- Modal 11: 锁定前端访问不存在或已被移除的小窝 -->
+  <div id="missingRoomModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card" style="text-align:center">
+      <img src="assets/dogs/daze.gif" alt="迷路小狗" style="width:96px;height:96px;object-fit:contain;margin-bottom:6px" />
+      <h2 style="font-size:18px;font-weight:900;margin-bottom:6px">🐾 找不到这个专属小窝</h2>
+      <p id="missingRoomDesc" style="font-size:13px;color:#755e63;font-weight:700;line-height:1.6;margin-bottom:14px">
+        🐾 这个小窝还不存在或已被管理员移除，请联系管理员核对网址
+      </p>
+      <button id="missingRoomRetryBtn" class="sticker-btn primary" type="button" style="width:100%;padding:10px">
+        🔄 重新检查网址
+      </button>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

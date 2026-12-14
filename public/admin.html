@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <base href="/" />
+  <title>线条小狗恋爱日记 · 可视化管理后台</title>
+  <link rel="icon" type="image/png" href="/icon-192.png" />
+  <link rel="stylesheet" href="/admin.css" />
+</head>
+<body>
+  <!-- ========== 安全门禁视图（未初始化 / 未登录） ========== -->
+  <div id="authGate" class="auth-gate">
+    <div class="auth-card" id="authLoading">
+      <img src="assets/dogs/snuggle.gif" alt="线条小狗" class="auth-dog" />
+      <h1 class="auth-title">正在连接小狗后台…</h1>
+      <p class="auth-sub">正在检查管理员安全状态，请稍候 🐾</p>
+    </div>
+
+    <div class="auth-card hidden" id="setupCard">
+      <img src="assets/dogs/angel.gif" alt="首次激活" class="auth-dog" />
+      <h1 class="auth-title">🔐 首次激活管理员后台</h1>
+      <p class="auth-sub">请为您的线条小狗恋爱日记后台设置专属管理密码（6~32 位）。密码将加盐哈希存储于 D1 数据库。</p>
+      <form id="setupForm" class="auth-form" autocomplete="off">
+        <label class="field-label">
+          <span>设置管理员密码（6~32 位）</span>
+          <input type="password" id="setupPassword" class="text-input" minlength="6" maxlength="32" required placeholder="请输入 6~32 位管理员密码" />
+        </label>
+        <label class="field-label">
+          <span>再次确认密码</span>
+          <input type="password" id="setupPasswordConfirm" class="text-input" minlength="6" maxlength="32" required placeholder="请再次输入密码" />
+        </label>
+        <p id="setupError" class="form-error hidden"></p>
+        <button type="submit" id="setupSubmitBtn" class="btn btn-primary btn-block">✨ 激活并进入管理后台</button>
+      </form>
+    </div>
+
+    <div class="auth-card hidden" id="loginCard">
+      <img src="assets/dogs/open-door.gif" alt="管理员登录" class="auth-dog" />
+      <h1 class="auth-title">🔐 管理员登录</h1>
+      <p class="auth-sub">请输入管理员密码解锁三端分发、参数配置与小狗惊喜控制台</p>
+      <form id="loginForm" class="auth-form" autocomplete="off">
+        <label class="field-label">
+          <span>管理员密码</span>
+          <input type="password" id="loginPassword" class="text-input" minlength="6" maxlength="32" required placeholder="请输入管理员密码" />
+        </label>
+        <p id="loginError" class="form-error hidden"></p>
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-block">🐾 登录管理后台</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========== 主控制台（已认证） ========== -->
+  <div id="adminApp" class="admin-app hidden">
+    <header class="admin-topbar">
+      <div class="topbar-brand">
+        <img src="assets/dogs/snuggle.gif" alt="线条小狗" class="brand-dog" />
+        <div>
+          <div class="brand-title">线条小狗 · 管理后台</div>
+          <div class="brand-sub">独立三网址分发 · 分模块权威同步</div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <label class="room-select-wrap" aria-label="切换小窝">
+          <span class="select-prefix">🏠 当前小窝</span>
+          <select id="roomSelect" class="select-input"></select>
+        </label>
+        <button type="button" id="newRoomBtn" class="btn btn-mint">+ 新建小窝</button>
+        <button type="button" id="deleteRoomBtn" class="btn btn-danger-soft">🗑️ 删除当前小窝</button>
+        <button type="button" id="refreshBtn" class="btn">🔄 刷新</button>
+        <button type="button" id="logoutBtn" class="btn btn-ghost">🚪 退出</button>
+      </div>
+    </header>
+
+    <div id="roomSummaryBar" class="summary-bar hidden"></div>
+
+    <!-- 无小窝时的空状态 -->
+    <div id="emptyRoomsState" class="empty-state hidden">
+      <img src="assets/dogs/howdy.gif" alt="还没有小窝" class="empty-dog" />
+      <h2>云端还没有任何小窝哦</h2>
+      <p>点击下方按钮创建第一个专属情侣小窝，立即获取「🤍 小白前端」、「💛 小金毛前端」和「🛠️ 管理后台」三个独立网址！</p>
+      <button type="button" id="emptyCreateRoomBtn" class="btn btn-primary">+ 创建第一个小窝</button>
+    </div>
+
+    <!-- 主工作区：左侧栏 + 右侧 7 大面板 -->
+    <div id="workspaceLayout" class="workspace-layout hidden">
+      <nav class="sidebar-nav" aria-label="管理模块导航">
+        <button type="button" class="admin-tab-btn active" data-tab="links">
+          <span class="tab-ico">🔗</span><span class="tab-txt">3 个网址</span>
+        </button>
+        <button type="button" class="admin-tab-btn" data-tab="profile">
+          <span class="tab-ico">⚙️</span><span class="tab-txt">基础&amp;骨头</span>
+        </button>
+        <button type="button" class="admin-tab-btn" data-tab="checkin">
+          <span class="tab-ico">📅</span><span class="tab-txt">签到&amp;预设</span>
+        </button>
+        <button type="button" class="admin-tab-btn" data-tab="gacha">
+          <span class="tab-ico">🎰</span><span class="tab-txt">扭蛋&amp;必中</span>
+        </button>
+        <button type="button" class="admin-tab-btn" data-tab="coupons">
+          <span class="tab-ico">🎟️</span><span class="tab-txt">兑换券</span>
+          <span id="pendingCouponTabBadge" class="tab-badge hidden">0</span>
+        </button>
+        <button type="button" class="admin-tab-btn" data-tab="checklist">
+          <span class="tab-ico">✅</span><span class="tab-txt">恋爱清单</span>
+        </button>
+        <button type="button" class="admin-tab-btn" data-tab="memories">
+          <span class="tab-ico">📖</span><span class="tab-txt">记忆&amp;信箱&amp;备份</span>
+        </button>
+      </nav>
+
+      <main class="workspace-main">
+        <!-- ===== Panel 1: 🔗 3 个网址 ===== -->
+        <section id="panel-links" class="admin-panel active">
+          <div class="panel-head">
+            <div>
+              <h2>🔗 3 个独立网址与扫码分发</h2>
+              <p class="panel-desc">把「小白前端」与「小金毛前端」分别发给彼此收藏到手机主屏幕，角色永久锁定不串号！</p>
+            </div>
+          </div>
+
+          <div class="url-cards-grid">
+            <article class="card url-card role-a-card">
+              <div class="url-card-head">
+                <span class="role-badge badge-a">🤍 角色 A 锁定前端</span>
+                <span class="url-card-who" id="linkNameA">小白</span>
+              </div>
+              <p class="hint-text">打开即锁定小白身份，无法切换至小金毛或新建房间，安全纯净。</p>
+              <div class="url-box-row">
+                <input type="text" id="urlFrontendA" class="text-input mono-input" readonly />
+              </div>
+              <div class="btn-row">
+                <button type="button" id="copyUrlABtn" class="btn btn-primary">📋 复制链接</button>
+                <button type="button" id="qrUrlABtn" class="btn btn-butter">📱 二维码</button>
+                <a id="openUrlABtn" class="btn" target="_blank" rel="noopener noreferrer">↗️ 打开预览</a>
+              </div>
+            </article>
+
+            <article class="card url-card role-b-card">
+              <div class="url-card-head">
+                <span class="role-badge badge-b">💛 角色 B 锁定前端</span>
+                <span class="url-card-who" id="linkNameB">小金毛</span>
+              </div>
+              <p class="hint-text">打开即锁定小金毛身份，签到/贴贴/兑换券审批自动以小金毛名义同步。</p>
+              <div class="url-box-row">
+                <input type="text" id="urlFrontendB" class="text-input mono-input" readonly />
+              </div>
+              <div class="btn-row">
+                <button type="button" id="copyUrlBBtn" class="btn btn-primary">📋 复制链接</button>
+                <button type="button" id="qrUrlBBtn" class="btn btn-butter">📱 二维码</button>
+                <a id="openUrlBBtn" class="btn" target="_blank" rel="noopener noreferrer">↗️ 打开预览</a>
+              </div>
+            </article>
+
+            <article class="card url-card admin-url-card">
+              <div class="url-card-head">
+                <span class="role-badge badge-admin">🛠️ 专属管理后台</span>
+                <span class="url-card-who">直达本小窝</span>
+              </div>
+              <p class="hint-text">仅管理员可登录查看，支持悄悄预设小狗盲盒、扭蛋必中与兑换券管理。</p>
+              <div class="url-box-row">
+                <input type="text" id="urlAdminRoom" class="text-input mono-input" readonly />
+              </div>
+              <div class="btn-row">
+                <button type="button" id="copyUrlAdminBtn" class="btn btn-mint">📋 复制链接</button>
+                <button type="button" id="qrUrlAdminBtn" class="btn btn-butter">📱 二维码</button>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ===== Panel 2: ⚙️ 基础&骨头 ===== -->
+        <section id="panel-profile" class="admin-panel">
+          <div class="panel-head">
+            <div>
+              <h2>⚙️ 基础档案、骨头余额与安全设置</h2>
+              <p class="panel-desc">三大区块各自独立保存（对应 profile / adminConfig / security），互不覆盖伴侣实时互动。</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>🐾 情侣昵称、相恋日与纪念日</h3>
+              <button type="button" id="saveProfileBtn" class="btn btn-primary">💾 保存基础档案并同步到两个前端</button>
+            </div>
+            <div class="form-grid-3">
+              <label class="field-label">
+                <span>🤍 角色 A 昵称</span>
+                <input type="text" id="inputDogA" class="text-input" maxlength="20" placeholder="小白" />
+              </label>
+              <label class="field-label">
+                <span>💛 角色 B 昵称</span>
+                <input type="text" id="inputDogB" class="text-input" maxlength="20" placeholder="小金毛" />
+              </label>
+              <label class="field-label">
+                <span>💕 在一起的日期</span>
+                <input type="date" id="inputStartDate" class="text-input" />
+              </label>
+            </div>
+
+            <div class="sub-section">
+              <div class="sub-head">
+                <h4>📅 纪念日列表</h4>
+                <button type="button" id="addAnnivBtn" class="btn btn-sm btn-mint">+ 添加纪念日</button>
+              </div>
+              <div id="annivList" class="stack-list"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>🦴 爱心骨头余额与前台权限规则</h3>
+              <button type="button" id="saveRulesBtn" class="btn btn-primary">💾 保存骨头与规则并同步到两个前端</button>
+            </div>
+            <div class="bones-summary-grid">
+              <div class="stat-pill">
+                <span class="stat-label">系统确定性基础骨头</span>
+                <strong id="baseBonesDisplay" class="stat-val">0 🦴</strong>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-label">当前偏移量 (boneOffset)</span>
+                <strong id="currentOffsetDisplay" class="stat-val">0</strong>
+              </div>
+              <div class="stat-pill stat-pill-highlight">
+                <span class="stat-label">目标骨头余额（自动计算偏移）</span>
+                <div class="inline-num-row">
+                  <input type="number" id="inputTargetBones" class="text-input num-input" min="0" max="99999" step="1" />
+                  <span id="computedOffsetPreview" class="offset-preview">偏移: 0</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-grid-2 mt-14">
+              <label class="field-label">
+                <span>🩹 每次补签消耗骨头（0~20）</span>
+                <input type="number" id="inputMakeupCost" class="text-input" min="0" max="20" step="1" />
+              </label>
+              <div class="field-label">
+                <span>🛡️ 前台高级编辑权限</span>
+                <label class="toggle-box">
+                  <input type="checkbox" id="inputAllowFrontendEdit" />
+                  <span>允许前台修改昵称/删记忆/设口令（关闭则仅管理员可删改）</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>🔒 小窝甜蜜口令锁 &amp; 离线推送提醒</h3>
+              <button type="button" id="saveSecurityBtn" class="btn btn-primary">💾 保存推送设置</button>
+            </div>
+            <div class="security-pin-box">
+              <div>
+                <div class="field-title">小窝口令锁状态：<strong id="pinStatusText">未上锁</strong></div>
+                <p class="hint-text">设置 2~16 位甜蜜口令后，访问 /a/ 或 /b/ 需输入口令才能读取与提交。</p>
+              </div>
+              <div class="pin-action-row">
+                <input type="password" id="inputRoomPin" class="text-input" minlength="2" maxlength="16" placeholder="输入 2~16 位新口令" />
+                <button type="button" id="setPinBtn" class="btn btn-butter">🔒 设置口令</button>
+                <button type="button" id="clearPinBtn" class="btn btn-danger-soft">🔓 清除口令</button>
+              </div>
+            </div>
+
+            <div class="form-grid-2 mt-14">
+              <div class="notify-box">
+                <div class="notify-box-head">
+                  <strong>🤍 角色 A 离线提醒</strong>
+                  <span id="notifyAStatus" class="status-chip">未配置</span>
+                </div>
+                <label class="field-label">
+                  <span>推送渠道</span>
+                  <select id="notifyAProvider" class="select-input">
+                    <option value="none">关闭推送</option>
+                    <option value="pushplus">PushPlus (微信提醒)</option>
+                    <option value="bark">Bark (iOS 提醒)</option>
+                  </select>
+                </label>
+                <label class="field-label">
+                  <span>Token / Bark URL（留空则保留现有密钥）</span>
+                  <input type="text" id="notifyAToken" class="text-input" placeholder="输入新 Token；选关闭可清除" />
+                </label>
+              </div>
+
+              <div class="notify-box">
+                <div class="notify-box-head">
+                  <strong>💛 角色 B 离线提醒</strong>
+                  <span id="notifyBStatus" class="status-chip">未配置</span>
+                </div>
+                <label class="field-label">
+                  <span>推送渠道</span>
+                  <select id="notifyBProvider" class="select-input">
+                    <option value="none">关闭推送</option>
+                    <option value="pushplus">PushPlus (微信提醒)</option>
+                    <option value="bark">Bark (iOS 提醒)</option>
+                  </select>
+                </label>
+                <label class="field-label">
+                  <span>Token / Bark URL（留空则保留现有密钥）</span>
+                  <input type="text" id="notifyBToken" class="text-input" placeholder="输入新 Token；选关闭可清除" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Panel 3: 📅 签到&预设 ===== -->
+        <section id="panel-checkin" class="admin-panel">
+          <div class="panel-head">
+            <div>
+              <h2>📅 每日签到管理 &amp; 指定日期小狗预设</h2>
+              <p class="panel-desc">可补签或调整历史签到，还能偷偷指定未来某一天盲盒必出哪只小狗与专属情话（前台绝不提前剧透）！</p>
+            </div>
+          </div>
+
+          <!-- 签到记录管理 -->
+          <div class="card">
+            <div class="card-head">
+              <h3>🐾 已签到日期记录 &amp; 手动添加/补签</h3>
+              <button type="button" id="saveCheckinBtn" class="btn btn-primary">💾 保存签到记录并同步到两个前端</button>
+            </div>
+
+            <div class="manual-checkin-bar">
+              <label class="field-label">
+                <span>日期</span>
+                <input type="date" id="manualCheckinDate" class="text-input" />
+              </label>
+              <label class="field-label">
+                <span>解锁小狗</span>
+                <select id="manualCheckinDog" class="select-input"></select>
+              </label>
+              <label class="check-inline">
+                <input type="checkbox" id="manualCheckinSignA" checked />
+                <span>A 已盖章</span>
+              </label>
+              <label class="check-inline">
+                <input type="checkbox" id="manualCheckinSignB" checked />
+                <span>B 已盖章</span>
+              </label>
+              <label class="check-inline">
+                <input type="checkbox" id="manualCheckinMakeup" />
+                <span>标记补签</span>
+              </label>
+              <button type="button" id="addManualCheckinBtn" class="btn btn-mint">+ 添加/更新该日</button>
+            </div>
+
+            <div id="checkinList" class="stack-list mt-14"></div>
+          </div>
+
+          <!-- 悄悄预设某天必出小狗 -->
+          <div class="card override-card">
+            <div class="card-head">
+              <h3>🎁 悄悄预设某天必出小狗（防剧透）</h3>
+              <button type="button" id="saveOverridesBtn" class="btn btn-primary">💾 保存小狗预设并同步到两个前端</button>
+            </div>
+            <p class="hint-text">设置后仅保存在后台，两个前端只有在当天真正点击拆盲盒时才会由服务端下发该小狗与定制情话。</p>
+
+            <div class="override-form-grid mt-12">
+              <label class="field-label">
+                <span>目标日期</span>
+                <input type="date" id="overrideDateInput" class="text-input" />
+              </label>
+              <div class="field-label">
+                <span>已选小狗</span>
+                <div id="overrideSelectedPreview" class="selected-puppy-preview">请在下方 90 只图鉴中点选一只小狗</div>
+              </div>
+              <label class="field-label">
+                <span>可选：自定义当天专属情话（留空用默认文案）</span>
+                <input type="text" id="overrideQuoteInput" class="text-input" maxlength="200" placeholder="例如：今天是特别的日子，小狗祝你永远开心～" />
+              </label>
+              <div class="field-label align-end">
+                <button type="button" id="addOverrideBtn" class="btn btn-butter">🎁 加入预设列表</button>
+              </div>
+            </div>
+
+            <div class="puppy-picker-toolbar mt-14">
+              <input type="search" id="puppySearchInput" class="text-input" placeholder="🔍 按名称/编号/slug/情话搜索 90 只小狗…" />
+              <select id="puppySeriesFilter" class="select-input">
+                <option value="all">全部分组（90 只）</option>
+              </select>
+            </div>
+            <div id="puppyPickerGrid" class="puppy-picker-grid"></div>
+
+            <div class="sub-section mt-14">
+              <h4>📌 当前已生效的小狗预设</h4>
+              <div id="dailyOverridesList" class="stack-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Panel 4: 🎰 扭蛋&必中 ===== -->
+        <section id="panel-gacha" class="admin-panel">
+          <div class="panel-head">
+            <div>
+              <h2>🎰 扭蛋池权重与下一次必中设置</h2>
+              <p class="panel-desc">增删扭蛋分类与签条、调整 1x/2x/3x 概率权重，还能偷偷设定「下一次扭蛋必中项」（生效一次自动恢复随机）。</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>🗂️ 扭蛋分类管理</h3>
+              <button type="button" id="saveGachaBtn" class="btn btn-primary">💾 保存扭蛋池并同步到两个前端</button>
+            </div>
+
+            <div id="gachaCatList" class="pill-bar"></div>
+
+            <div class="inline-add-row mt-12">
+              <input type="text" id="newGachaCatIcon" class="text-input icon-input" maxlength="4" value="🎲" placeholder="图标" />
+              <input type="text" id="newGachaCatName" class="text-input" maxlength="24" placeholder="输入新扭蛋分类名称，如：深夜宵夜吃什么" />
+              <button type="button" id="addGachaCatBtn" class="btn btn-mint">+ 新建分类</button>
+            </div>
+          </div>
+
+          <div class="card" id="gachaEditorCard">
+            <div class="override-banner">
+              <div class="override-banner-left">
+                <strong>🎯 下一次扭蛋必中项</strong>
+                <span class="hint-text">选中后点击右侧「保存必中」，下次任意一方扭此分类必定抽中该项，抽中后自动清除。</span>
+              </div>
+              <div class="override-banner-right">
+                <select id="gachaOverrideSelect" class="select-input"></select>
+                <button type="button" id="saveGachaOverrideBtn" class="btn btn-butter">🎯 保存必中设置</button>
+              </div>
+            </div>
+
+            <div class="cat-meta-row mt-14">
+              <label class="field-label">
+                <span>分类图标</span>
+                <input type="text" id="gachaCatIconInput" class="text-input icon-input" maxlength="4" />
+              </label>
+              <label class="field-label flex-1">
+                <span>分类名称</span>
+                <input type="text" id="gachaCatTitleInput" class="text-input" maxlength="30" />
+              </label>
+              <div class="field-label align-end">
+                <button type="button" id="deleteGachaCatBtn" class="btn btn-danger-soft">🗑️ 删除当前分类</button>
+              </div>
+            </div>
+
+            <div id="gachaItemsList" class="stack-list mt-14"></div>
+
+            <div class="inline-add-row mt-12">
+              <input type="text" id="newGachaItemInput" class="text-input" maxlength="80" placeholder="输入新的扭蛋签条文案…" />
+              <button type="button" id="addGachaItemBtn" class="btn btn-mint">+ 添加签条</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Panel 5: 🎟️ 兑换券 ===== -->
+        <section id="panel-coupons" class="admin-panel">
+          <div class="panel-head">
+            <div>
+              <h2>🎟️ 甜蜜兑换券审批、签发与重置</h2>
+              <p class="panel-desc">可查看待对方同意的申请、直接签发「立即生效」新券、一键强制生效、重置已核销券或编辑文案。</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>✨ 管理员直接签发（立即生效，免审批）</h3>
+              <button type="button" id="saveCouponsBtn" class="btn btn-primary">💾 保存兑换券并同步到两个前端</button>
+            </div>
+            <div class="form-grid-3">
+              <label class="field-label">
+                <span>券标题</span>
+                <input type="text" id="newCouponTitle" class="text-input" maxlength="40" placeholder="例如：周末睡懒觉免打扰券" />
+              </label>
+              <label class="field-label">
+                <span>兑现方（由谁履行）</span>
+                <select id="newCouponFrom" class="select-input">
+                  <option value="A">🤍 角色 A 兑现</option>
+                  <option value="B">💛 角色 B 兑现</option>
+                </select>
+              </label>
+              <label class="field-label">
+                <span>线条小狗贴纸</span>
+                <select id="newCouponDog" class="select-input"></select>
+              </label>
+            </div>
+            <div class="form-grid-2 mt-12">
+              <label class="field-label">
+                <span>详细说明</span>
+                <input type="text" id="newCouponDesc" class="text-input" maxlength="120" placeholder="写下这张券的甜蜜细则…" />
+              </label>
+              <div class="inline-action-end">
+                <label class="check-inline">
+                  <input type="checkbox" id="newCouponScratch" />
+                  <span>🎁 设为隐藏刮刮乐券</span>
+                </label>
+                <button type="button" id="issueCouponBtn" class="btn btn-mint">+ 立即签发生效券</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>🎫 全部兑换券列表</h3>
+              <div id="couponFilterBar" class="pill-bar compact-pills"></div>
+            </div>
+            <div id="couponList" class="coupon-admin-grid"></div>
+          </div>
+        </section>
+
+        <!-- ===== Panel 6: ✅ 恋爱清单 ===== -->
+        <section id="panel-checklist" class="admin-panel">
+          <div class="panel-head">
+            <div>
+              <h2>✅ 恋爱 50 件事与专属愿望清单</h2>
+              <p class="panel-desc">按分类筛选，一键勾选/取消完成状态，预览已上传的拍立得合照，并增删改自定义愿望。</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>📋 清单管理</h3>
+                <span id="checklistStats" class="hint-text">已完成 0 / 50</span>
+              </div>
+              <button type="button" id="saveChecklistBtn" class="btn btn-primary">💾 保存恋爱清单并同步到两个前端</button>
+            </div>
+
+            <div id="checklistCatBar" class="pill-bar"></div>
+
+            <div class="inline-add-row mt-12">
+              <input type="text" id="newWishInput" class="text-input" maxlength="80" placeholder="新增一条专属恋爱愿望…" />
+              <button type="button" id="addWishBtn" class="btn btn-mint">+ 添加专属愿望</button>
+            </div>
+
+            <div id="checklistContainer" class="stack-list mt-14"></div>
+          </div>
+        </section>
+
+        <!-- ===== Panel 7: 📖 记忆&信箱&备份 ===== -->
+        <section id="panel-memories" class="admin-panel">
+          <div class="panel-head">
+            <div>
+              <h2>📖 记忆本、信箱清理、备份恢复与后台密码</h2>
+              <p class="panel-desc">浏览照片与语音回忆、清理未读信箱、导入导出完整 JSON 备份，或修改后台管理密码。</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>📖 记忆本时间轴 <span id="memoryCountBadge" class="count-pill">0</span></h3>
+              <button type="button" id="saveMemoriesBtn" class="btn btn-primary">💾 保存记忆本修改</button>
+            </div>
+            <p class="hint-text">提示：删除带照片或语音的记忆并保存后，服务端会自动从 Workers KV 中永久清理不再被引用的媒体文件。</p>
+            <div id="memoryList" class="memory-admin-list mt-12"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>📮 未读互动信箱 <span id="inboxCountBadge" class="count-pill">0</span></h3>
+              <div class="btn-row">
+                <button type="button" id="clearInboxBtn" class="btn btn-danger-soft">🧹 清空全部信箱</button>
+                <button type="button" id="saveInboxBtn" class="btn btn-primary">💾 保存信箱修改</button>
+              </div>
+            </div>
+            <div id="inboxList" class="stack-list mt-12"></div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="card">
+              <h3>📦 JSON 完整备份与覆盖恢复</h3>
+              <p class="hint-text mt-8">导出包含本小窝完整配置与记忆数据的 JSON；导入将完整覆盖当前小窝并清理孤立媒体。</p>
+              <div class="btn-row mt-12">
+                <button type="button" id="exportJsonBtn" class="btn btn-mint">📥 导出 JSON 备份</button>
+              </div>
+              <div class="import-box mt-14">
+                <input type="file" id="importJsonFile" accept="application/json,.json" class="file-input" />
+                <button type="button" id="importJsonBtn" class="btn btn-butter">📤 导入并覆盖恢复</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>🔑 修改管理员密码</h3>
+              <p class="hint-text mt-8">修改后将重新签发会话 Cookie，其他设备上的旧管理员会话会自动失效。</p>
+              <form id="changePwdForm" class="stack-form mt-12" autocomplete="off">
+                <input type="password" id="oldAdminPwd" class="text-input" minlength="6" maxlength="32" required placeholder="输入当前管理员密码" />
+                <input type="password" id="newAdminPwd" class="text-input" minlength="6" maxlength="32" required placeholder="输入新密码（6~32 位）" />
+                <input type="password" id="confirmNewAdminPwd" class="text-input" minlength="6" maxlength="32" required placeholder="再次确认新密码" />
+                <button type="submit" id="changePwdBtn" class="btn btn-primary">🔐 确认修改密码</button>
+              </form>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ========== 弹窗：二维码 ========== -->
+  <div id="qrModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="modal-box qr-modal-box">
+      <div class="modal-head">
+        <h3 id="qrModalTitle">📱 扫码直达</h3>
+        <button type="button" id="closeQrModalBtn" class="icon-close-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="qr-canvas-wrap">
+        <canvas id="qrCanvas" width="240" height="240"></canvas>
+      </div>
+      <p id="qrModalUrl" class="qr-url-text"></p>
+      <div class="btn-row center-row">
+        <button type="button" id="qrCopyBtn" class="btn btn-primary">📋 复制链接</button>
+        <button type="button" id="qrDownloadBtn" class="btn btn-butter">⬇️ 保存二维码 PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 弹窗：新建小窝 ========== -->
+  <div id="createRoomModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="createRoomModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="createRoomModalTitle">🏠 新建情侣小窝</h3>
+        <button type="button" id="cancelCreateRoomBtn" class="icon-close-btn" aria-label="关闭">✕</button>
+      </div>
+      <form id="createRoomForm" class="stack-form">
+        <label class="field-label">
+          <span>小窝暗号 roomId（3~40 位字母、数字、下划线或短横线）</span>
+          <input type="text" id="newRoomIdInput" class="text-input" pattern="[a-zA-Z0-9_-]{3,40}" minlength="3" maxlength="40" required placeholder="例如：xiaohei-xiaojin-520" />
+        </label>
+        <div class="form-grid-2">
+          <label class="field-label">
+            <span>🤍 角色 A 昵称</span>
+            <input type="text" id="newRoomDogA" class="text-input" maxlength="20" value="小白" required />
+          </label>
+          <label class="field-label">
+            <span>💛 角色 B 昵称</span>
+            <input type="text" id="newRoomDogB" class="text-input" maxlength="20" value="小金毛" required />
+          </label>
+        </div>
+        <div class="form-grid-2">
+          <label class="field-label">
+            <span>💕 在一起的日期</span>
+            <input type="date" id="newRoomStartDate" class="text-input" required />
+          </label>
+          <label class="field-label">
+            <span>🔒 可选：初始口令锁（2~16 位）</span>
+            <input type="password" id="newRoomPin" class="text-input" maxlength="16" placeholder="留空表示不设口令" />
+          </label>
+        </div>
+        <div class="btn-row end-row mt-12">
+          <button type="submit" class="btn btn-primary">✨ 创建小窝</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========== 弹窗：删除小窝二次确认 ========== -->
+  <div id="deleteRoomModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deleteRoomModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="deleteRoomModalTitle">⚠️ 永久删除当前小窝</h3>
+        <button type="button" id="cancelDeleteRoomBtn" class="icon-close-btn" aria-label="关闭">✕</button>
+      </div>
+      <p class="danger-notice">
+        此操作将彻底删除 D1 中的小窝数据以及 KV 中全部合照与语音，且<strong>无法恢复</strong>！两个前端再次打开将显示“小窝不存在”。
+      </p>
+      <p class="mt-8">请输入要删除的小窝暗号 <strong id="deleteRoomTargetName"></strong> 以确认：</p>
+      <input type="text" id="deleteRoomConfirmInput" class="text-input mt-8" placeholder="在此输入完整小窝暗号" autocomplete="off" />
+      <div class="btn-row end-row mt-14">
+        <button type="button" id="confirmDeleteRoomBtn" class="btn btn-danger" disabled>🗑️ 确认永久删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 弹窗：编辑兑换券 ========== -->
+  <div id="editCouponModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editCouponModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="editCouponModalTitle">✏️ 编辑兑换券</h3>
+        <button type="button" id="cancelEditCouponBtn" class="icon-close-btn" aria-label="关闭">✕</button>
+      </div>
+      <form id="editCouponForm" class="stack-form">
+        <input type="hidden" id="editCouponId" />
+        <label class="field-label">
+          <span>券标题</span>
+          <input type="text" id="editCouponTitle" class="text-input" maxlength="40" required />
+        </label>
+        <label class="field-label">
+          <span>详细说明</span>
+          <textarea id="editCouponDesc" class="text-input textarea-input" rows="3" maxlength="160"></textarea>
+        </label>
+        <div class="form-grid-2">
+          <label class="field-label">
+            <span>兑现方</span>
+            <select id="editCouponFrom" class="select-input">
+              <option value="A">🤍 角色 A 兑现</option>
+              <option value="B">💛 角色 B 兑现</option>
+            </select>
+          </label>
+          <label class="field-label">
+            <span>审批状态</span>
+            <select id="editCouponStatus" class="select-input">
+              <option value="active">✅ 已生效</option>
+              <option value="pending">⏳ 待对方同意</option>
+              <option value="rejected">🙅 已婉拒</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-grid-2">
+          <label class="field-label">
+            <span>线条小狗贴纸</span>
+            <select id="editCouponDog" class="select-input"></select>
+          </label>
+          <div class="field-label align-end">
+            <label class="check-inline">
+              <input type="checkbox" id="editCouponScratch" />
+              <span>🎁 隐藏刮刮乐券</span>
+            </label>
+          </div>
+        </div>
+        <div class="btn-row end-row mt-12">
+          <button type="submit" class="btn btn-primary">✅ 应用修改（记得保存本页）</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========== 弹窗：照片大图预览 ========== -->
+  <div id="photoLightbox" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="lightbox-box">
+      <button type="button" id="closeLightboxBtn" class="icon-close-btn lightbox-close" aria-label="关闭">✕</button>
+      <img id="lightboxImg" src="" alt="拍立得预览" class="lightbox-img" />
+      <p id="lightboxCaption" class="lightbox-caption"></p>
+    </div>
+  </div>
+
+  <div id="adminToast" class="admin-toast" aria-live="polite"></div>
+
+  <script type="module" src="/admin.js"></script>
+</body>
+</html>

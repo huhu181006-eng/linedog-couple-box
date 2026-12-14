@@ -1,0 +1,25 @@
+{
+  "name": "线条小狗恋爱日记",
+  "short_name": "小狗恋爱记",
+  "description": "每日签到解锁不重复线条小狗 · 合照拍立得 · 语音悄悄话 · 自定义扭蛋与恋爱清单",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fffcf5",
+  "theme_color": "#ff6b93",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

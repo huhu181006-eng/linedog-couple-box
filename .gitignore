@@ -1,0 +1,9 @@
+node_modules/
+.data/
+.superpowers/
+.wrangler/
+.netlify/
+wrangler.jsonc
+docs/superpowers/
+.DS_Store
+Thumbs.db
